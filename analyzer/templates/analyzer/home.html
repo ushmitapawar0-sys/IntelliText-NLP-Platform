@@ -1,0 +1,92 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IntelliText | NLP Analyzer</title>
+  <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">NATURAL LANGUAGE PROCESSING PLATFORM</p>
+    <h1>IntelliText</h1>
+    <p>Analyze text with practical NLP techniques — from preprocessing to linguistic and statistical analysis.</p>
+  </div>
+</header>
+<main class="wrap">
+  <section class="panel">
+    <h2>Analyze text or research paper</h2>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <label for="text">Paste English text</label>
+      <textarea id="text" name="text" rows="9" placeholder="Paste an article, paragraph or research abstract here...">{{ input_text }}</textarea>
+      <div class="or">OR</div>
+      <label for="document">Upload a text-based PDF (max 8 MB)</label>
+      <input id="document" type="file" name="document" accept="application/pdf">
+      <button type="submit">Run NLP Analysis</button>
+    </form>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  </section>
+
+  {% if result %}
+  <section class="stats">
+    <div class="stat"><span>Words</span><strong>{{ result.word_count }}</strong></div>
+    <div class="stat"><span>Sentences</span><strong>{{ result.sentence_count }}</strong></div>
+    <div class="stat"><span>Unique words</span><strong>{{ result.unique_words }}</strong></div>
+    <div class="stat"><span>Characters</span><strong>{{ result.character_count }}</strong></div>
+  </section>
+
+  <section class="grid">
+    <article class="panel">
+      <h2>1. Preprocessing</h2>
+      <h3>Tokens</h3><p class="tokens">{{ result.tokens|join:", " }}</p>
+      <h3>Stopwords removed</h3><p class="tokens">{{ result.filtered_tokens|join:", " }}</p>
+      <h3>Porter stemming</h3><p class="tokens">{{ result.stems|join:", " }}</p>
+      <h3>Lemmatization</h3><p class="tokens">{{ result.lemmas|join:", " }}</p>
+      {% if not result.lemma_available %}<p class="note">WordNet corpus missing; lemmas are shown unchanged. Run the NLTK download command.</p>{% endif %}
+    </article>
+    <article class="panel">
+      <h2>2. Sentiment Analysis</h2>
+      <div class="sentiment">{{ result.sentiment.label }}</div>
+      {% if result.sentiment.compound != None %}<p>VADER compound score: {{ result.sentiment.compound }}</p>{% else %}<p class="note">VADER lexicon not installed. Run the NLTK download command.</p>{% endif %}
+      <h2>3. Extractive Summary</h2>
+      <ul>{% for line in result.summary %}<li>{{ line }}</li>{% empty %}<li>No summary available.</li>{% endfor %}</ul>
+    </article>
+    <article class="panel">
+      <h2>4. Top Word Frequencies</h2>
+      {% for item in result.top_words %}
+      <div class="barrow"><span>{{ item.term }}</span><div class="bar"><i style="width:{{ item.count }}0%"></i></div><b>{{ item.count }}</b></div>
+      {% empty %}<p>No words found.</p>{% endfor %}
+    </article>
+    <article class="panel">
+      <h2>5. TF-IDF Keywords</h2>
+      <ul>{% for item in result.keywords %}<li><b>{{ item.term }}</b> — {{ item.score }}</li>{% empty %}<li>No keywords found.</li>{% endfor %}</ul>
+    </article>
+    <article class="panel">
+      <h2>6. N-gram Analysis</h2>
+      {% for label, items in result.ngrams.items %}
+      <h3>{{ label|title }}</h3>
+      <p class="tokens">{% for item in items %}{{ item.term }} ({{ item.count }}){% if not forloop.last %}, {% endif %}{% empty %}No data{% endfor %}</p>
+      {% endfor %}
+    </article>
+    <article class="panel">
+      <h2>7. POS Tagging</h2>
+      {% if result.pos_available %}
+        <div class="tablewrap"><table><tr><th>Word</th><th>POS</th><th>Category</th></tr>
+        {% for item in result.pos_items %}<tr><td>{{ item.word }}</td><td>{{ item.tag }}</td><td>{{ item.label }}</td></tr>{% endfor %}</table></div>
+      {% else %}<p class="note">POS model data missing. Run the NLTK download command below and restart analysis.</p>{% endif %}
+    </article>
+    <article class="panel">
+      <h2>8. Named Entity Recognition</h2>
+      {% if result.ner_available %}
+        <ul>{% for item in result.entities %}<li><b>{{ item.text }}</b> — {{ item.label }}</li>{% empty %}<li>No named entities detected.</li>{% endfor %}</ul>
+      {% else %}<p class="note">spaCy English model is not installed. Run: <code>python -m spacy download en_core_web_sm</code></p>{% endif %}
+    </article>
+  </section>
+  <p class="footnote">Note: Outputs depend on the input text and installed language resources. This prototype analyzes English text and is not a substitute for expert research evaluation.</p>
+  {% endif %}
+</main>
+<footer>IntelliText · Django + Python NLP project</footer>
+</body></html>
