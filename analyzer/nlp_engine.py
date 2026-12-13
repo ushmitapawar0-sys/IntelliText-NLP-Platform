@@ -145,8 +145,9 @@ def analyze_text(raw_text):
             for ent in doc.ents[:40]
         ]
         ner_available = True
-    except (ImportError, OSError):
-        pass
+    except Exception:
+        entities = []
+        ner_available = False
 
     return {
         "character_count": len(text),
